@@ -1,154 +1,193 @@
 package studio.mnohrato.realcelestialpositions.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
+import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
+import studio.mnohrato.realcelestialpositions.season.Angles;
+import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 
+/// ### 太阳和月亮的真实位置
+///
+/// 原版把所有天体（太阳、月亮、星空）都放在同一个姿态里绘制，`renderSky` 中对应的
+/// 只有下面两次旋转：
+///
+/// ```java
+/// poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
+/// poseStack.mulPose(Axis.XP.rotationDegrees(level.getTimeOfDay(partialTick) * 360.0F));
+/// ```
+///
+/// 这两次旋转只能让太阳沿着「正东 - 天顶 - 正西」这一个竖直平面移动，既没有方位角，
+/// 也没有随季节变化的赤纬，所以既不可能有南半球倾斜的日轨，也不可能有极昼和极夜。
+///
+/// 因此这里不重写整段 `renderSky`，只把第二次旋转（原版的时间角）替换成由
+/// {@link Angles#getSun} 计算出的完整天球朝向。第一次旋转 `YP(-90)` 会在替换时被抵消：
+///
+/// ```text
+/// 姿态 = 原姿态 · R_y(-90) · R_y(90) · R_true = 原姿态 · R_true
+/// ```
+///
+/// 这样太阳画在 `R_true · (0, 1, 0)` 的方向上，月亮仍然画在 `y = -100`，
+/// 于是自动落在太阳的对跖点。
+///
+/// 星空和原版一样与太阳共用同一个天球姿态，但旋转轴从原版固定的 Z 轴变成了
+/// 真实的天极（高度角等于纬度），因此星空也会跟随真实的周日运动。
+/// 天空球颜色、日出/日落光晕、星星亮度等仍然完全由原版逻辑决定。
 @Mixin(
 	value = LevelRenderer.class
 )
 public class LevelRendererMixin
 {
+	@Unique
+	private static final long TICKS_PER_DAY = 24000L;
+	@Unique
+	private static final double REAL_CELESTIAL_POSITIONS$TAU = Math.PI * 2.0D;
+	
+	@Shadow
+	private ClientLevel level;
+	
+	/// 本帧是否真的用真实位置替换原版旋转
+	@Unique
+	private boolean realcelestialpositions$realPositions;
+	
+	/// 把局部 +Y 轴转到真实太阳方向的旋转
+	@Unique
+	private Quaternionf realcelestialpositions$skyRotation;
+	
+	/// 每帧开始时计算一次太阳朝向。放在 `renderSky` 的 HEAD 里，是因为需要拿到
+	/// 本次渲染真正的 `partialTick`（暂停时 `Minecraft#getFrameTime` 并不准确）。
 	@Inject(
 		method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
 		at = @At(
 			value = "HEAD"
-		),
-		cancellable = true
+		)
 	)
-	private void onRenderSky( PoseStack pose, Matrix4f m4f, float tick, Camera cam, boolean isFoggy, Runnable runnable, CallbackInfo ci )
+	private void realcelestialpositions$prepareCelestialRotation(
+		PoseStack poseStack,
+		Matrix4f matrix,
+		float partialTick,
+		Camera camera,
+		boolean isFoggy,
+		Runnable runnable,
+		CallbackInfo ci
+	)
 	{
-		// todo
+		this.realcelestialpositions$realPositions = false;
+		this.realcelestialpositions$skyRotation = null;
 		
-		//		if( level.effects( ).renderSky( level, ticks, p_202426_, p_202424_, p_202427_, p_254034_, p_202428_, p_202429_ ) )
-		//			return;
-		//		p_202429_.run( );
-		//		if( !p_202428_ )
-		//		{
-		//			FogType fogtype = p_202427_.getFluidInCamera( );
-		//			if( fogtype != FogType.POWDER_SNOW && fogtype != FogType.LAVA && !this.doesMobEffectBlockSky( p_202427_ ) )
-		//			{
-		//				if( this.minecraft.level.effects( ).skyType( ) == DimensionSpecialEffects.SkyType.END )
-		//				{
-		//					this.renderEndSky( p_202424_ );
-		//				}
-		//				else if( this.minecraft.level.effects( ).skyType( ) == DimensionSpecialEffects.SkyType.NORMAL )
-		//				{
-		//					Vec3 vec3 = this.level.getSkyColor( this.minecraft.gameRenderer.getMainCamera( ).getPosition( ), p_202426_ );
-		//					float f = ( float )vec3.x;
-		//					float f1 = ( float )vec3.y;
-		//					float f2 = ( float )vec3.z;
-		//					FogRenderer.levelFogColor( );
-		//					BufferBuilder bufferbuilder = Tesselator.getInstance( ).getBuilder( );
-		//					RenderSystem.depthMask( false );
-		//					RenderSystem.setShaderColor( f, f1, f2, 1.0F );
-		//					ShaderInstance shaderinstance = RenderSystem.getShader( );
-		//					this.skyBuffer.bind( );
-		//					this.skyBuffer.drawWithShader( p_202424_.last( ).pose( ), p_254034_, shaderinstance );
-		//					VertexBuffer.unbind( );
-		//					RenderSystem.enableBlend( );
-		//					float[] afloat = this.level.effects( ).getSunriseColor( this.level.getTimeOfDay( p_202426_ ), p_202426_ );
-		//					if( afloat != null )
-		//					{
-		//						RenderSystem.setShader( GameRenderer::getPositionColorShader );
-		//						RenderSystem.setShaderColor( 1.0F, 1.0F, 1.0F, 1.0F );
-		//						p_202424_.pushPose( );
-		//						p_202424_.mulPose( Axis.XP.rotationDegrees( 90.0F ) );
-		//						float f3 = Mth.sin( this.level.getSunAngle( p_202426_ ) ) < 0.0F ? 180.0F : 0.0F;
-		//						p_202424_.mulPose( Axis.ZP.rotationDegrees( f3 ) );
-		//						p_202424_.mulPose( Axis.ZP.rotationDegrees( 90.0F ) );
-		//						float f4 = afloat[ 0 ];
-		//						float f5 = afloat[ 1 ];
-		//						float f6 = afloat[ 2 ];
-		//						Matrix4f matrix4f = p_202424_.last( ).pose( );
-		//						bufferbuilder.begin( VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR );
-		//						bufferbuilder.vertex( matrix4f, 0.0F, 100.0F, 0.0F ).color( f4, f5, f6, afloat[ 3 ] ).endVertex( );
-		//						int i = 16;
-		//
-		//						for( int j = 0; j <= 16; ++j )
-		//						{
-		//							float f7 = ( float )j * ( ( float )Math.PI * 2F ) / 16.0F;
-		//							float f8 = Mth.sin( f7 );
-		//							float f9 = Mth.cos( f7 );
-		//							bufferbuilder.vertex( matrix4f, f8 * 120.0F, f9 * 120.0F, -f9 * 40.0F * afloat[ 3 ] ).color( afloat[ 0 ], afloat[ 1 ], afloat[ 2 ], 0.0F ).endVertex( );
-		//						}
-		//
-		//						BufferUploader.drawWithShader( bufferbuilder.end( ) );
-		//						p_202424_.popPose( );
-		//					}
-		//
-		//					RenderSystem.blendFuncSeparate(
-		//						GlStateManager.SourceFactor.SRC_ALPHA,
-		//						GlStateManager.DestFactor.ONE,
-		//						GlStateManager.SourceFactor.ONE,
-		//						GlStateManager.DestFactor.ZERO
-		//					);
-		//					p_202424_.pushPose( );
-		//					float f11 = 1.0F - this.level.getRainLevel( p_202426_ );
-		//					RenderSystem.setShaderColor( 1.0F, 1.0F, 1.0F, f11 );
-		//					p_202424_.mulPose( Axis.YP.rotationDegrees( -90.0F ) );
-		//					p_202424_.mulPose( Axis.XP.rotationDegrees( this.level.getTimeOfDay( p_202426_ ) * 360.0F ) );
-		//					Matrix4f matrix4f1 = p_202424_.last( ).pose( );
-		//					float f12 = 30.0F;
-		//					RenderSystem.setShader( GameRenderer::getPositionTexShader );
-		//					RenderSystem.setShaderTexture( 0, SUN_LOCATION );
-		//					bufferbuilder.begin( VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX );
-		//					bufferbuilder.vertex( matrix4f1, -f12, 100.0F, -f12 ).uv( 0.0F, 0.0F ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, f12, 100.0F, -f12 ).uv( 1.0F, 0.0F ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, f12, 100.0F, f12 ).uv( 1.0F, 1.0F ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, -f12, 100.0F, f12 ).uv( 0.0F, 1.0F ).endVertex( );
-		//					BufferUploader.drawWithShader( bufferbuilder.end( ) );
-		//					f12 = 20.0F;
-		//					RenderSystem.setShaderTexture( 0, MOON_LOCATION );
-		//					int k = this.level.getMoonPhase( );
-		//					int l = k % 4;
-		//					int i1 = k / 4 % 2;
-		//					float f13 = ( float )( l + 0 ) / 4.0F;
-		//					float f14 = ( float )( i1 + 0 ) / 2.0F;
-		//					float f15 = ( float )( l + 1 ) / 4.0F;
-		//					float f16 = ( float )( i1 + 1 ) / 2.0F;
-		//					bufferbuilder.begin( VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX );
-		//					bufferbuilder.vertex( matrix4f1, -f12, -100.0F, f12 ).uv( f15, f16 ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, f12, -100.0F, f12 ).uv( f13, f16 ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, f12, -100.0F, -f12 ).uv( f13, f14 ).endVertex( );
-		//					bufferbuilder.vertex( matrix4f1, -f12, -100.0F, -f12 ).uv( f15, f14 ).endVertex( );
-		//					BufferUploader.drawWithShader( bufferbuilder.end( ) );
-		//					float f10 = this.level.getStarBrightness( p_202426_ ) * f11;
-		//					if( f10 > 0.0F )
-		//					{
-		//						RenderSystem.setShaderColor( f10, f10, f10, f10 );
-		//						FogRenderer.setupNoFog( );
-		//						this.starBuffer.bind( );
-		//						this.starBuffer.drawWithShader( p_202424_.last( ).pose( ), p_254034_, GameRenderer.getPositionShader( ) );
-		//						VertexBuffer.unbind( );
-		//						p_202429_.run( );
-		//					}
-		//
-		//					RenderSystem.setShaderColor( 1.0F, 1.0F, 1.0F, 1.0F );
-		//					RenderSystem.disableBlend( );
-		//					RenderSystem.defaultBlendFunc( );
-		//					p_202424_.popPose( );
-		//					RenderSystem.setShaderColor( 0.0F, 0.0F, 0.0F, 1.0F );
-		//					double d0 = this.minecraft.player.getEyePosition( p_202426_ ).y - this.level.getLevelData( ).getHorizonHeight( this.level );
-		//					if( d0 < 0.0D )
-		//					{
-		//						p_202424_.pushPose( );
-		//						p_202424_.translate( 0.0F, 12.0F, 0.0F );
-		//						this.darkBuffer.bind( );
-		//						this.darkBuffer.drawWithShader( p_202424_.last( ).pose( ), p_254034_, shaderinstance );
-		//						VertexBuffer.unbind( );
-		//						p_202424_.popPose( );
-		//					}
-		//
-		//					RenderSystem.setShaderColor( 1.0F, 1.0F, 1.0F, 1.0F );
-		//					RenderSystem.depthMask( true );
-		//				}
-		//			}
-		//		}
+		ClientLevel level = this.level;
+		if( level == null ) return;
+		
+		// 只有常规天空（主世界）才有太阳
+		if( level.effects( ).skyType( ) != DimensionSpecialEffects.SkyType.NORMAL ) return;
+		if( !RCPClientConfig.enabled( ) ) return;
+		if( RCPClientConfig.shaderPackFallback( ) && OculusCompat.isShaderPackActive( ) ) return;
+		
+		this.realcelestialpositions$skyRotation = realcelestialpositions$computeSkyRotation( level, camera, partialTick );
+		this.realcelestialpositions$realPositions = true;
+	}
+	
+	/// 替换原版的 `poseStack.mulPose(Axis.XP.rotationDegrees(getTimeOfDay(partialTick) * 360.0F))`。
+	///
+	/// `@Slice` 把查找范围限制在「取时间角」到「绑定太阳贴图」之间，
+	/// 这样既不会碰到日出/落光晕里的三次旋转，也不会被其它模组插入的旋转干扰。
+	@Redirect(
+		method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+		at = @At(
+			value = "INVOKE",
+			target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V"
+		),
+		slice = @Slice(
+			from = @At(
+				value = "INVOKE:LAST",
+				target = "Lnet/minecraft/client/multiplayer/ClientLevel;getTimeOfDay(F)F"
+			),
+			to = @At(
+				value = "FIELD",
+				target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;",
+				opcode = Opcodes.GETSTATIC
+			)
+		)
+	)
+	private void applyRealCelestialRotation( PoseStack poseStack, Quaternionf vanillaRotation )
+	{
+		if( !this.realcelestialpositions$realPositions )
+		{
+			// 未启用（或正在使用光影）时保持原版行为
+			poseStack.mulPose( vanillaRotation );
+			return;
+		}
+		
+		// 原版在此之前已经乘过 YP(-90)，先用 YP(90) 抵消，再乘真实朝向
+		poseStack.mulPose( Axis.YP.rotationDegrees( 90.0F ) );
+		poseStack.mulPose( this.realcelestialpositions$skyRotation );
+	}
+	
+	@Unique
+	private static Quaternionf realcelestialpositions$computeSkyRotation( ClientLevel level, Camera camera, float partialTick )
+	{
+		double year = SeasonAPIHelper.getTimeInYear( level ) + RCPClientConfig.seasonPhaseOffset( );
+		if( !Double.isFinite( year ) ) year = 0.0D;
+		
+		// 0 为早上 6:00，0.25 为正午，0.5 为 18:00
+		double day = ( ( level.getDayTime( ) % TICKS_PER_DAY ) + partialTick ) / ( double )TICKS_PER_DAY;
+		double latitude = RCPClientConfig.latitude( camera.getPosition( ).z );
+		double axialTilt = RCPClientConfig.axialTilt( );
+		if( !Double.isFinite( latitude ) ) latitude = 0.0D;
+		if( !Double.isFinite( axialTilt ) ) axialTilt = 0.0D;
+		
+		// 与 Angles.getSun 内部一致：时角 H = 2π·day - π/2，正午时为 0
+		double hourAngle = REAL_CELESTIAL_POSITIONS$TAU * day - Math.PI * 0.5D;
+		
+		// 正午（时角为 0）时的太阳方向，只取决于赤纬和观测者纬度
+		Vec3 noonDirection = Angles.toDirection( Angles.getSun( year, 0.25D, latitude, axialTilt ) );
+		Quaternionf noonRotation = realcelestialpositions$rotationFromUpTo( noonDirection );
+		
+		// 再绕天极旋转时角，就得到任意时刻的天球朝向。
+		// 天极位于正北方向、高度角等于纬度处：(0, sin φ, -cos φ)；
+		// 由于 R(天极, -H) · (正午太阳方向) 恒等于 Angles.getSun(year, day, ...)，
+		// 太阳仍会落在 getSun 给出的方向上，而星空则会绕天极旋转。
+		float latitudeRadians = ( float )Math.toRadians( latitude );
+		Vector3f pole = new Vector3f( 0.0F, Mth.sin( latitudeRadians ), -Mth.cos( latitudeRadians ) );
+		
+		return new Quaternionf( ).rotationAxis( ( float )-hourAngle, pole ).mul( noonRotation );
+	}
+	
+	/// #### 把局部 +Y 轴转到指定方向的最短旋转
+	///
+	/// 不引入额外的滚转角，画太阳/月亮这样的圆盘时最自然。
+	@Unique
+	private static Quaternionf realcelestialpositions$rotationFromUpTo( @NotNull Vec3 direction )
+	{
+		float y = ( float )Mth.clamp( direction.y, -1.0D, 1.0D );
+		
+		// 正上方 / 正下方是退化情况
+		if( y >= 1.0F - 1.0E-5F ) return new Quaternionf( );
+		if( y <= -1.0F + 1.0E-5F ) return new Quaternionf( ).rotationX( ( float )Math.PI );
+		
+		// 旋转轴 = (0, 1, 0) × direction = (direction.z, 0, -direction.x)
+		Vector3f axis = new Vector3f( ( float )direction.z, 0.0F, ( float )-direction.x );
+		axis.normalize( );
+		
+		return new Quaternionf( ).rotationAxis( ( float )Math.acos( y ), axis );
 	}
 }

@@ -92,6 +92,13 @@ dependencies {
 		compileOnly fg.deobf(it)
 		runtimeOnly fg.deobf(it)
 	}
+	
+	[
+		"curse.maven:embeddium-908741:5681725",
+		"curse.maven:glitchcore-955399:5787839"
+	].each {
+		runtimeOnly fg.deobf(it)
+	}
 }
 
 tasks.named('processResources', ProcessResources).configure {

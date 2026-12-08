@@ -1,17 +1,18 @@
 package studio.mnohrato.realcelestialpositions.season;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 public class Angles
 {
 	/// #### 计算太阳位置
 	///
-	/// @param year  从春分开始的一年进度，0.0 \~ 1.0
+	/// @param year  一年的进度，0.0 为冬至、0.25 为春分、0.5 为夏至、0.75 为秋分
 	/// @param day   从早上6点开始的一天进度，0.0 \~ 1.0
-	/// @param lat   纬度，-90 \~ 90
-	/// @param axial 地轴倾角，-180 \~ 180
-	/// @return 高度角(度), 相对于正东的方位角(度)
+	/// @param lat   纬度，-90 \~ 90（正值表示北半球）
+	/// @param axial 地轴倾角，-180 \~ 180（正值时 `year = 0.5` 为北半球夏至）
+	/// @return 高度角(度), 方位角(度)，方位角与世界方向的对应关系见 {@link #toDirection}
 	@NotNull
 	public static SphCoor getSun( double year, double day, double lat, double axial )
 	{
@@ -35,7 +36,35 @@ public class Angles
 		double azimuthFromEast = azimuthFromNorth - Math.PI * 0.5;
 		azimuthFromEast = wrapPi( azimuthFromEast );
 		
-		return new SphCoor( Math.toDegrees( elevation ), Math.toDegrees( azimuthFromEast ) );
+		return new SphCoor( Math.toDegrees( azimuthFromEast ) , Math.toDegrees( elevation ) );
+	}
+	
+	/// #### 把球坐标转换为 Minecraft 世界中的单位方向向量
+	///
+	/// Minecraft 的坐标轴：+X 为正东，+Z 为正南，+Y 为正上。
+	///
+	/// 按 {@link #getSun} 内部的方位角公式，其返回值与方向的对应关系为：
+	///
+	/// | 方位角 | 方向 |
+	/// |-------|------|
+	/// | 0     | 正西 |
+	/// | 90    | 正北 |
+	/// | 180   | 正东 |
+	/// | -90   | 正南 |
+	///
+	/// 例如北半球（`lat > 0`）正午时方位角为 -90（正南），太阳位于正南；
+	/// 春分时早上 6 点方位角为 180（正东），太阳刚好从正东升起。
+	///
+	/// @param coor 由 {@link #getSun} 计算出的球坐标
+	/// @return 指向天体的单位向量
+	@NotNull
+	public static Vec3 toDirection( @NotNull SphCoor coor )
+	{
+		double azimuth = Math.toRadians( coor.azimuth( ) );
+		double elevation = Math.toRadians( coor.elevation( ) );
+		double horizontal = Math.cos( elevation );
+		
+		return new Vec3( -Math.cos( azimuth ) * horizontal, Math.sin( elevation ), -Math.sin( azimuth ) * horizontal );
 	}
 	
 	private static double wrap01( double value )
