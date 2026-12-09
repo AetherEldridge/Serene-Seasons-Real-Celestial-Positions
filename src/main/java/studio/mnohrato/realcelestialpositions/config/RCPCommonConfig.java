@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2026 Aether Eldridge <https://github.com/AetherEldridge>
  *
@@ -26,6 +25,9 @@ import net.minecraftforge.fml.event.config.ModConfigEvent;
 import org.jetbrains.annotations.NotNull;
 import studio.mnohrato.realcelestialpositions.SSRealCelestialPositions;
 
+/// ### 暂时不做通用内容
+///
+/// 先在客户端试试看渲染问题能不能跑通，后期再考虑将其重构为双端模组
 @Mod.EventBusSubscriber(
 	modid = SSRealCelestialPositions.MOD_ID,
 	bus = Mod.EventBusSubscriber.Bus.MOD
@@ -43,7 +45,7 @@ public class RCPCommonConfig
 	@SubscribeEvent
 	static void onLoad( @NotNull ModConfigEvent event )
 	{
-		if( event.getConfig().getType() != ModConfig.Type.COMMON ) return;
-		// todo
+		if( event.getConfig( ).getType( ) != ModConfig.Type.COMMON ) { }
+		// not todo
 	}
 }

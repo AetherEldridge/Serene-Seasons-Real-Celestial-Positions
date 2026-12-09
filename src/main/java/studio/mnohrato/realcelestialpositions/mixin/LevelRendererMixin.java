@@ -33,11 +33,9 @@ import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.Slice;
+import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import studio.mnohrato.realcelestialpositions.client.SkyTimeMapper;
 import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
 import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
 import studio.mnohrato.realcelestialpositions.season.Angles;
@@ -68,7 +66,9 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 ///
 /// 星空和原版一样与太阳共用同一个天球姿态，但旋转轴从原版固定的 Z 轴变成了
 /// 真实的天极（高度角等于纬度），因此星空也会跟随真实的周日运动。
-/// 天空球颜色、日出/日落光晕、星星亮度等仍然完全由原版逻辑决定。
+/// 天空球颜色、日出/日落光晕、星星亮度等仍然完全由原版逻辑决定，只是它们读到的
+/// 时间角被换成了与真实太阳高度角对应的值，见
+/// {@link studio.mnohrato.realcelestialpositions.client.SkyTimeMapper}。
 @Mixin(
 	value = LevelRenderer.class
 )
@@ -157,6 +157,26 @@ public class LevelRendererMixin
 		// 原版在此之前已经乘过 YP(-90)，先用 YP(90) 抵消，再乘真实朝向
 		poseStack.mulPose( Axis.YP.rotationDegrees( 90.0F ) );
 		poseStack.mulPose( this.realcelestialpositions$skyRotation );
+	}
+	
+	/// 日出/日落光晕的颜色由 `getSunriseColor` 根据原版时间角决定，这里同样换成
+	/// 与真实太阳高度角对应的时刻。否则极昼/极夜时会出现“太阳已经偏到别处，
+	/// 地平线却仍在按游戏刻发红”的错位。
+	///
+	/// 注意这里只改 `getSunriseColor` 的参数，而不是把 `renderSky` 里的
+	/// `getTimeOfDay` 调用重定向掉：后面的太阳姿态取决于那次调用，
+	/// {@link #applyRealCelestialRotation} 的 slice 也以它为锚点。
+	@ModifyArg(
+		method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"
+		),
+		index = 0
+	)
+	private float realcelestialpositions$mapSunriseColorTime( float timeOfDay )
+	{
+		return SkyTimeMapper.mapTimeOfDay( this.level );
 	}
 	
 	@Unique

@@ -53,7 +53,7 @@ public class Angles
 		double azimuthFromEast = azimuthFromNorth - Math.PI * 0.5;
 		azimuthFromEast = wrapPi( azimuthFromEast );
 		
-		return new SphCoor( Math.toDegrees( azimuthFromEast ) , Math.toDegrees( elevation ) );
+		return new SphCoor( Math.toDegrees( azimuthFromEast ), Math.toDegrees( elevation ) );
 	}
 	
 	/// #### 把球坐标转换为 Minecraft 世界中的单位方向向量

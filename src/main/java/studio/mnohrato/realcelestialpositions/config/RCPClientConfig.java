@@ -133,6 +133,14 @@ public class RCPClientConfig
 		};
 	}
 	
+	public static double latitude( )
+	{
+		return Mth.clamp( value( FIXED_LATITUDE, 45.0D ), -90.0D, 90.0D );
+	}
+	
+	@SuppressWarnings(
+		value = "BooleanMethodIsAlwaysInverted"
+	)
 	public static boolean enabled( )
 	{
 		return value( ENABLED, Boolean.TRUE );
