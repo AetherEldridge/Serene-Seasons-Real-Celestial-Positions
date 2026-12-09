@@ -70,7 +70,7 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 /// {@link studio.mnohrato.realcelestialpositions.celestial.SkyTimeMapper}
 /// 和 {@link ClientSkyTimeMapper}。
 /// 日出/日落光晕的颜色由同一套逻辑决定，朝向则另外按真实方位角旋转
-/// （见 {@link #realcelestialpositions$sunriseGlowAngle}），否则它只会在正东/正西出现。
+/// （见 {@link #sunriseGlowAngle}），否则它只会在正东/正西出现。
 @Mixin(
 	value = LevelRenderer.class
 )
@@ -220,7 +220,7 @@ public class LevelRendererMixin
 		),
 		index = 0
 	)
-	private float realcelestialpositions$sunriseGlowAngle( float vanillaAngle )
+	private float sunriseGlowAngle( float vanillaAngle )
 	{
 		float azimuth = ClientSkyTimeMapper.sunAzimuth( this.level );
 		if( !this.realcelestialpositions$realPositions || Float.isNaN( azimuth ) )

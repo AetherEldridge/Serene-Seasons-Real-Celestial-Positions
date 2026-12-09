@@ -49,7 +49,7 @@ public class FogRendererMixin
 			target = "Lnet/minecraft/client/multiplayer/ClientLevel;getTimeOfDay(F)F"
 		)
 	)
-	private static float realcelestialpositions$mapFogTimeOfDay( ClientLevel level, float partialTick )
+	private static float mapFogTimeOfDay( ClientLevel level, float partialTick )
 	{
 		return ClientSkyTimeMapper.mapTimeOfDay( level );
 	}
@@ -76,7 +76,7 @@ public class FogRendererMixin
 			remap = false
 		)
 	)
-	private static Vector3f realcelestialpositions$rotateSunriseFog( float x, float y, float z )
+	private static Vector3f rotateSunriseFog( float x, float y, float z )
 	{
 		Minecraft minecraft = Minecraft.getInstance( );
 		float azimuth = ClientSkyTimeMapper.sunAzimuth( minecraft.level );

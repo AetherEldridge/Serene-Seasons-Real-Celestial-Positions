@@ -169,6 +169,6 @@ public class RCPCommonConfig
 	{
 		if( event.getConfig( ).getSpec( ) != SPEC ) return;
 		
-		CelestialSettings.reload( );
+		CelestialSettings.clear( );
 	}
 }

@@ -78,7 +78,7 @@ public class LevelMixin
 		),
 		cancellable = true
 	)
-	private void realcelestialpositions$useAstronomicalSkyDarken( CallbackInfoReturnable< Integer > cir )
+	private void useAstronomicalSkyDarken( CallbackInfoReturnable< Integer > cir )
 	{
 		Level level = ( Level )( Object )this;
 		

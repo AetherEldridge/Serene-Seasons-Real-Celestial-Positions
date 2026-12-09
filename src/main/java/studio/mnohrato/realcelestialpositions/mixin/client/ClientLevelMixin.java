@@ -45,7 +45,7 @@ public class ClientLevelMixin
 			target = "Lnet/minecraft/client/multiplayer/ClientLevel;getTimeOfDay(F)F"
 		)
 	)
-	private float realcelestialpositions$mapTimeOfDay( ClientLevel level, float partialTick )
+	private float mapTimeOfDay( ClientLevel level, float partialTick )
 	{
 		return ClientSkyTimeMapper.mapTimeOfDay( level );
 	}

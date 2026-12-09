@@ -75,7 +75,7 @@ public final class CelestialSettings
 	}
 	
 	/// 配置加载或重载后清空所有世界的快照。
-	public static void reload( )
+	public static void clear( )
 	{
 		SETTINGS.clear( );
 	}
