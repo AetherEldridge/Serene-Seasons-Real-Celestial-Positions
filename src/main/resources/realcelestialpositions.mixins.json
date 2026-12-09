@@ -5,12 +5,12 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "realcelestialpositions.refmap.json",
   "mixins": [
+    "LevelMixin"
   ],
   "client": [
     "client.LevelRendererMixin",
     "client.ClientLevelMixin",
-    "client.FogRendererMixin",
-    "client.LevelMixin"
+    "client.FogRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

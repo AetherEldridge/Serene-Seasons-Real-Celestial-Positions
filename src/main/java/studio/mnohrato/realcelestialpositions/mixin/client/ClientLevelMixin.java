@@ -21,12 +21,12 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import studio.mnohrato.realcelestialpositions.client.SkyTimeMapper;
+import studio.mnohrato.realcelestialpositions.client.ClientSkyTimeMapper;
 
 /// ### 让天空颜色、亮度、星光和云跟随真实太阳高度角
 ///
 /// 原版这四个方法都只从 `getTimeOfDay` 取一个“时间角”，再用 `cos(2π · t)` 当作
-/// 太阳高度。只要把这次取值的返回值换成由 {@link SkyTimeMapper} 计算出的、与真实
+/// 太阳高度。只要把这次取值的返回值换成由 {@link ClientSkyTimeMapper} 计算出的、与真实
 /// 高度角对应的值，天空就会呈现“原版中同一太阳高度角”的样子：
 ///
 /// - 极夜时即使游戏刻在正午，`getSkyColor` / `getSkyDarken` 也会像原版深夜一样暗，
@@ -37,7 +37,7 @@ import studio.mnohrato.realcelestialpositions.client.SkyTimeMapper;
 )
 public class ClientLevelMixin
 {
-	/// 四个方法各调用一次 `getTimeOfDay`，返回值统一交给 {@link SkyTimeMapper}
+	/// 四个方法各调用一次 `getTimeOfDay`，返回值统一交给 {@link ClientSkyTimeMapper}
 	@Redirect(
 		method = { "getSkyDarken", "getSkyColor", "getCloudColor", "getStarBrightness" },
 		at = @At(
@@ -47,6 +47,6 @@ public class ClientLevelMixin
 	)
 	private float realcelestialpositions$mapTimeOfDay( ClientLevel level, float partialTick )
 	{
-		return SkyTimeMapper.mapTimeOfDay( level );
+		return ClientSkyTimeMapper.mapTimeOfDay( level );
 	}
 }

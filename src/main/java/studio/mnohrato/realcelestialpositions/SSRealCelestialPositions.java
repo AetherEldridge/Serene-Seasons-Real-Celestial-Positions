@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
@@ -38,7 +39,14 @@ public class SSRealCelestialPositions
 	public SSRealCelestialPositions( @NotNull FMLJavaModLoadingContext ctx )
 	{
 		ctx.registerConfig( ModConfig.Type.COMMON, RCPCommonConfig.spec( ), "%s/common.toml".formatted( MOD_ID ) );
+		
+		if( !isClient() ) return;
 		ctx.registerConfig( ModConfig.Type.CLIENT, RCPClientConfig.spec( ), "%s/client.toml".formatted( MOD_ID ) );
+	}
+	
+	public static boolean isClient()
+	{
+		return FMLEnvironment.dist.isClient( );
 	}
 	
 	@NotNull

@@ -21,7 +21,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -35,9 +34,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import studio.mnohrato.realcelestialpositions.client.SkyTimeMapper;
-import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
-import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
+import studio.mnohrato.realcelestialpositions.celestial.AstronomySettings;
+import studio.mnohrato.realcelestialpositions.celestial.CelestialSettings;
+import studio.mnohrato.realcelestialpositions.client.ClientSkyTimeMapper;
 import studio.mnohrato.realcelestialpositions.season.Angles;
 import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 
@@ -68,7 +67,8 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 /// 真实的天极（高度角等于纬度），因此星空也会跟随真实的周日运动。
 /// 天空球颜色、星星亮度等仍然完全由原版逻辑决定，只是它们读到的时间角被换成了
 /// 与真实太阳高度角对应的值，见
-/// {@link studio.mnohrato.realcelestialpositions.client.SkyTimeMapper}。
+/// {@link studio.mnohrato.realcelestialpositions.celestial.SkyTimeMapper}
+/// 和 {@link ClientSkyTimeMapper}。
 /// 日出/日落光晕的颜色由同一套逻辑决定，朝向则另外按真实方位角旋转
 /// （见 {@link #realcelestialpositions$sunriseGlowAngle}），否则它只会在正东/正西出现。
 @Mixin(
@@ -116,10 +116,8 @@ public class LevelRendererMixin
 		ClientLevel level = this.level;
 		if( level == null ) return;
 		
-		// 只有常规天空（主世界）才有太阳
-		if( level.effects( ).skyType( ) != DimensionSpecialEffects.SkyType.NORMAL ) return;
-		if( !RCPClientConfig.enabled( ) ) return;
-		if( RCPClientConfig.shaderPackFallback( ) && OculusCompat.isShaderPackActive( ) ) return;
+		// 主世界式天空、配置开启、且没有让光影接管时，才替换原版旋转
+		if( !ClientSkyTimeMapper.isActive( level ) ) return;
 		
 		this.realcelestialpositions$skyRotation = realcelestialpositions$computeSkyRotation( level, camera, partialTick );
 		this.realcelestialpositions$realPositions = true;
@@ -178,7 +176,7 @@ public class LevelRendererMixin
 	)
 	private float realcelestialpositions$mapSunriseColorTime( float timeOfDay )
 	{
-		return SkyTimeMapper.mapTimeOfDay( this.level );
+		return ClientSkyTimeMapper.mapTimeOfDay( this.level );
 	}
 	
 	/// #### 让日出/日落光晕跟随真实太阳方位角
@@ -224,7 +222,7 @@ public class LevelRendererMixin
 	)
 	private float realcelestialpositions$sunriseGlowAngle( float vanillaAngle )
 	{
-		float azimuth = SkyTimeMapper.sunAzimuth( this.level );
+		float azimuth = ClientSkyTimeMapper.sunAzimuth( this.level );
 		if( !this.realcelestialpositions$realPositions || Float.isNaN( azimuth ) )
 		{
 			// 未启用（或正在使用光影）时保持原版的正东/正西
@@ -237,13 +235,15 @@ public class LevelRendererMixin
 	@Unique
 	private static Quaternionf realcelestialpositions$computeSkyRotation( ClientLevel level, Camera camera, float partialTick )
 	{
-		double year = SeasonAPIHelper.getTimeInYear( level ) + RCPClientConfig.seasonPhaseOffset( );
+		AstronomySettings settings = CelestialSettings.of( level );
+		
+		double year = SeasonAPIHelper.getTimeInYear( level ) + settings.seasonPhaseOffset( );
 		if( !Double.isFinite( year ) ) year = 0.0D;
 		
 		// 0 为早上 6:00，0.25 为正午，0.5 为 18:00
 		double day = ( ( level.getDayTime( ) % TICKS_PER_DAY ) + partialTick ) / ( double )TICKS_PER_DAY;
-		double latitude = RCPClientConfig.latitude( camera.getPosition( ).z );
-		double axialTilt = RCPClientConfig.axialTilt( );
+		double latitude = settings.latitude( camera.getPosition( ).z );
+		double axialTilt = settings.axialTilt( );
 		if( !Double.isFinite( latitude ) ) latitude = 0.0D;
 		if( !Double.isFinite( axialTilt ) ) axialTilt = 0.0D;
 		

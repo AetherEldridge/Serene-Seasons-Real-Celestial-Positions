@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import studio.mnohrato.realcelestialpositions.client.SkyTimeMapper;
+import studio.mnohrato.realcelestialpositions.client.ClientSkyTimeMapper;
 
 /// ### 雾色也跟随真实太阳高度角
 ///
@@ -51,7 +51,7 @@ public class FogRendererMixin
 	)
 	private static float realcelestialpositions$mapFogTimeOfDay( ClientLevel level, float partialTick )
 	{
-		return SkyTimeMapper.mapTimeOfDay( level );
+		return ClientSkyTimeMapper.mapTimeOfDay( level );
 	}
 	
 	/// #### 让雾里的日出/日落色也跟随太阳方位角
@@ -79,7 +79,7 @@ public class FogRendererMixin
 	private static Vector3f realcelestialpositions$rotateSunriseFog( float x, float y, float z )
 	{
 		Minecraft minecraft = Minecraft.getInstance( );
-		float azimuth = minecraft == null ? Float.NaN : SkyTimeMapper.sunAzimuth( minecraft.level );
+		float azimuth = ClientSkyTimeMapper.sunAzimuth( minecraft.level );
 		if( Float.isNaN( azimuth ) ) return new Vector3f( x, y, z );
 		
 		double radians = Math.toRadians( azimuth );
