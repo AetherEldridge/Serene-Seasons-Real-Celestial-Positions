@@ -66,9 +66,11 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 ///
 /// 星空和原版一样与太阳共用同一个天球姿态，但旋转轴从原版固定的 Z 轴变成了
 /// 真实的天极（高度角等于纬度），因此星空也会跟随真实的周日运动。
-/// 天空球颜色、日出/日落光晕、星星亮度等仍然完全由原版逻辑决定，只是它们读到的
-/// 时间角被换成了与真实太阳高度角对应的值，见
+/// 天空球颜色、星星亮度等仍然完全由原版逻辑决定，只是它们读到的时间角被换成了
+/// 与真实太阳高度角对应的值，见
 /// {@link studio.mnohrato.realcelestialpositions.client.SkyTimeMapper}。
+/// 日出/日落光晕的颜色由同一套逻辑决定，朝向则另外按真实方位角旋转
+/// （见 {@link #realcelestialpositions$sunriseGlowAngle}），否则它只会在正东/正西出现。
 @Mixin(
 	value = LevelRenderer.class
 )
@@ -177,6 +179,59 @@ public class LevelRendererMixin
 	private float realcelestialpositions$mapSunriseColorTime( float timeOfDay )
 	{
 		return SkyTimeMapper.mapTimeOfDay( this.level );
+	}
+	
+	/// #### 让日出/日落光晕跟随真实太阳方位角
+	///
+	/// 原版把光晕画在一个水平圆盘上，最亮的中心点在局部坐标 `(0, 100, 0)`，
+	/// 再用 `f3` 给圆盘定向，使它只可能落在正东或正西：
+	///
+	/// ```java
+	/// float f3 = Mth.sin(this.level.getSunAngle(partialTick)) < 0.0F ? 180.0F : 0.0F;
+	/// ...
+	/// p_202424_.mulPose(Axis.ZP.rotationDegrees(f3));
+	/// p_202424_.mulPose(Axis.ZP.rotationDegrees(90.0F));
+	/// ```
+	///
+	/// 两次 Z 旋转合成 `Rz(f3 + 90°)`，会把中心点转到
+	/// `(-sin(f3 + 90°), 0, cos(f3 + 90°))`；而真实太阳的水平方向是
+	/// `(-cos 方位角, 0, -sin 方位角)`。所以只要让 `f3` 等于真实方位角，
+	/// 光晕中心就会落在太阳脚下；正东（180°）和正西（0°）恰好还原原版。
+	///
+	/// 这里只替换传给 `Axis.ZP.rotationDegrees` 的角度，不动姿态栈的其它旋转。
+	/// `@Slice` 把查找范围限制在 `getSunriseColor` 到太阳组的 `Axis.YP` 之间，
+	/// 于是 `ordinal = 1` 正好是光晕块里的第二个 `rotationDegrees`，
+	/// 也就是吃 `f3` 的那一次。
+	@ModifyArg(
+		method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+		at = @At(
+			value = "INVOKE",
+			target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;",
+			ordinal = 1
+		),
+		slice = @Slice(
+			from = @At(
+				value = "INVOKE",
+				target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"
+			),
+			to = @At(
+				value = "FIELD",
+				target = "Lcom/mojang/math/Axis;YP:Lcom/mojang/math/Axis;",
+				opcode = Opcodes.GETSTATIC
+			)
+		),
+		index = 0
+	)
+	private float realcelestialpositions$sunriseGlowAngle( float vanillaAngle )
+	{
+		float azimuth = SkyTimeMapper.sunAzimuth( this.level );
+		if( !this.realcelestialpositions$realPositions || Float.isNaN( azimuth ) )
+		{
+			// 未启用（或正在使用光影）时保持原版的正东/正西
+			return vanillaAngle;
+		}
+		
+		return azimuth;
 	}
 	
 	@Unique

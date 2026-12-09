@@ -23,6 +23,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
 import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
 import studio.mnohrato.realcelestialpositions.season.Angles;
@@ -69,19 +70,11 @@ public final class SkyTimeMapper
 		float vanilla = vanillaTimeOfDay( level );
 		
 		if( !( level instanceof ClientLevel clientLevel ) ) return vanilla;
-		if( !isActive( clientLevel ) ) return vanilla;
 		
-		// 0 为早上 6:00，0.25 为正午，0.5 为 18:00，0.75 为午夜（与 Angles.getSun 一致）
-		double day = Math.floorMod( clientLevel.getDayTime( ), TICKS_PER_DAY ) / ( double )TICKS_PER_DAY;
+		Angles.SphCoor sun = computeSun( clientLevel );
+		if( sun == null ) return vanilla;
 		
-		double year = SeasonAPIHelper.getTimeInYear( clientLevel ) + RCPClientConfig.seasonPhaseOffset( );
-		double latitude = RCPClientConfig.latitude( observerZ( clientLevel ) );
-		double axialTilt = RCPClientConfig.axialTilt( );
-		if( !Double.isFinite( year ) ) year = 0.0D;
-		if( !Double.isFinite( latitude ) ) latitude = 0.0D;
-		if( !Double.isFinite( axialTilt ) ) axialTilt = 0.0D;
-		
-		Angles.SphCoor sun = Angles.getSun( year, day, latitude, axialTilt );
+		double day = dayProgress( clientLevel );
 		
 		// 时角为负表示太阳还在上午一侧（正在升起），为正表示已经过了正午
 		double hourAngle = TAU * day - Math.PI * 0.5D;
@@ -91,6 +84,24 @@ public final class SkyTimeMapper
 		
 		// 太阳在天顶时上午分支会算出 1.0，折算回 [0, 1)
 		return ( float )( mapped - Math.floor( mapped ) );
+	}
+	
+	/// #### 当前太阳的方位角
+	///
+	/// 与 `Angles.getSun` 的约定一致：`0` 为正西、`90` 为正北、`180` 为正东、
+	/// `-90` 为正南。本模组没有接管天空（非 `ClientLevel`、配置关闭、光影接管、
+	/// 固定时间维度、非主世界式天空）时返回 `NaN`，调用方应当保持原版行为。
+	///
+	/// 原版把日出/日落光晕固定在正东或正西，就是因为缺少这个方位角。
+	///
+	/// @param level 当前世界，可以为 `null`
+	/// @return 方位角（度），或 `NaN`
+	public static float sunAzimuth( @Nullable Level level )
+	{
+		if( !( level instanceof ClientLevel clientLevel ) ) return Float.NaN;
+		
+		Angles.SphCoor sun = computeSun( clientLevel );
+		return sun == null ? Float.NaN : ( float )sun.azimuth( );
 	}
 	
 	/// #### 把太阳高度角换算成原版天空时间角
@@ -122,6 +133,34 @@ public final class SkyTimeMapper
 	public static float vanillaTimeOfDay( @NotNull Level level )
 	{
 		return level.dimensionType( ).timeOfDay( level.getDayTime( ) );
+	}
+	
+	/// #### 计算真实太阳位置
+	///
+	/// @param level 当前客户端世界
+	/// @return 本模组未接管天空时返回 `null`
+	@Nullable
+	private static Angles.SphCoor computeSun( @NotNull ClientLevel level )
+	{
+		if( !isActive( level ) ) return null;
+		
+		double day = dayProgress( level );
+		double year = SeasonAPIHelper.getTimeInYear( level ) + RCPClientConfig.seasonPhaseOffset( );
+		double latitude = RCPClientConfig.latitude( observerZ( level ) );
+		double axialTilt = RCPClientConfig.axialTilt( );
+		if( !Double.isFinite( year ) ) year = 0.0D;
+		if( !Double.isFinite( latitude ) ) latitude = 0.0D;
+		if( !Double.isFinite( axialTilt ) ) axialTilt = 0.0D;
+		
+		return Angles.getSun( year, day, latitude, axialTilt );
+	}
+	
+	/// #### 一天的进度
+	///
+	/// `0` 为早上 6:00、`0.25` 为正午、`0.5` 为 18:00、`0.75` 为午夜，与 `Angles.getSun` 一致。
+	private static double dayProgress( @NotNull ClientLevel level )
+	{
+		return Math.floorMod( level.getDayTime( ), TICKS_PER_DAY ) / ( double )TICKS_PER_DAY;
 	}
 	
 	private static boolean isActive( @NotNull ClientLevel level )

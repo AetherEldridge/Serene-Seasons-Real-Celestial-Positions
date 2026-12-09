@@ -27,7 +27,9 @@ import studio.mnohrato.realcelestialpositions.SSRealCelestialPositions;
 
 /// ### 暂时不做通用内容
 ///
-/// 先在客户端试试看渲染问题能不能跑通，后期再考虑将其重构为双端模组
+/// 似乎能用（？）
+///
+/// 有时间了就把服务端逻辑加上罢！！！ヽ(✿ﾟ▽ﾟ)ノ
 @Mod.EventBusSubscriber(
 	modid = SSRealCelestialPositions.MOD_ID,
 	bus = Mod.EventBusSubscriber.Bus.MOD
@@ -46,6 +48,6 @@ public class RCPCommonConfig
 	static void onLoad( @NotNull ModConfigEvent event )
 	{
 		if( event.getConfig( ).getType( ) != ModConfig.Type.COMMON ) { }
-		// not todo
+		// todo!!!
 	}
 }

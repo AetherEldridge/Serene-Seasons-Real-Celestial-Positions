@@ -17,8 +17,12 @@
 
 package studio.mnohrato.realcelestialpositions.mixin.light;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -49,5 +53,37 @@ public class FogRendererMixin
 	private static float realcelestialpositions$mapFogTimeOfDay( ClientLevel level, float partialTick )
 	{
 		return SkyTimeMapper.mapTimeOfDay( level );
+	}
+	
+	/// #### 让雾里的日出/日落色也跟随太阳方位角
+	///
+	/// 原版用一个只含 X 分量的方向来决定“是否正对着太阳”：
+	///
+	/// ```java
+	/// float f12 = Mth.sin(p_109021_.getSunAngle(p_109020_)) > 0.0F ? -1.0F : 1.0F;
+	/// Vector3f vector3f = new Vector3f(f12, 0.0F, 0.0F);
+	/// float f16 = p_109019_.getLookVector().dot(vector3f);
+	/// ```
+	///
+	/// 因此雾只会在看向正东或正西时被染成日出/日落色。这里把方向换成真实太阳的
+	/// 水平方向，`f16` 就变成“视线与太阳方向的夹角余弦”，雾色高光会跟着太阳走。
+	/// `new Vector3f` 在 `setupColor` 里只有这一处，不会误伤其它向量。
+	@NotNull
+	@Redirect(
+		method = "setupColor",
+		at = @At(
+			value = "NEW",
+			target = "org/joml/Vector3f",
+			remap = false
+		)
+	)
+	private static Vector3f realcelestialpositions$rotateSunriseFog( float x, float y, float z )
+	{
+		Minecraft minecraft = Minecraft.getInstance( );
+		float azimuth = minecraft == null ? Float.NaN : SkyTimeMapper.sunAzimuth( minecraft.level );
+		if( Float.isNaN( azimuth ) ) return new Vector3f( x, y, z );
+		
+		double radians = Math.toRadians( azimuth );
+		return new Vector3f( ( float )-Math.cos( radians ), 0.0F, ( float )-Math.sin( radians ) );
 	}
 }
