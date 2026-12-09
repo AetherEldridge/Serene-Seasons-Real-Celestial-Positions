@@ -1,3 +1,20 @@
+/*
+ * Copyright (C) 2026 Aether Eldridge <https://github.com/AetherEldridge>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package studio.mnohrato.realcelestialpositions.config;
 
 import net.minecraft.util.Mth;
@@ -20,7 +37,7 @@ public class RCPClientConfig
 	private static final ForgeConfigSpec SPEC;
 	
 	public static final ForgeConfigSpec.BooleanValue ENABLED;
-	public static final ForgeConfigSpec.EnumValue<LatitudeMode> LATITUDE_MODE;
+	public static final ForgeConfigSpec.EnumValue< LatitudeMode > LATITUDE_MODE;
 	public static final ForgeConfigSpec.DoubleValue FIXED_LATITUDE;
 	public static final ForgeConfigSpec.DoubleValue BLOCKS_PER_DEGREE;
 	public static final ForgeConfigSpec.DoubleValue AXIAL_TILT;
@@ -136,7 +153,7 @@ public class RCPClientConfig
 		return value( SHADER_PACK_FALLBACK, Boolean.TRUE );
 	}
 	
-	private static <T> T value( @NotNull ForgeConfigSpec.ConfigValue<T> specValue, @NotNull T fallback )
+	private static < T > T value( @NotNull ForgeConfigSpec.ConfigValue< T > specValue, @NotNull T fallback )
 	{
 		// 配置尚未加载（例如在加载界面渲染天空）时使用默认值
 		if( !SPEC.isLoaded( ) ) return fallback;

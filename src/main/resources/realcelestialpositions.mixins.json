@@ -6,9 +6,7 @@
   "refmap": "realcelestialpositions.refmap.json",
   "mixins": [
   ],
-  "client": [
-    "LevelRendererMixin"
-  ],
+  "client": [ "LevelTimeAccessMixin", "LevelRendererMixin" ],
   "injectors": {
     "defaultRequire": 1
   },
