@@ -47,8 +47,8 @@ public class RCPClientConfig
 	static
 	{
 		BUILDER.comment(
-			"客户端渲染配置。",
-			"Client side rendering options."
+			"基本渲染配置。",
+			"Basic rendering options."
 		).push( "celestial" );
 		
 		ENABLED = BUILDER.comment(
@@ -97,6 +97,13 @@ public class RCPClientConfig
 			"In Angles.getSun 0 is the winter solstice, 0.25 the spring equinox,",
 			"0.5 the summer solstice and 0.75 the autumn equinox."
 		).defineInRange( "seasonPhaseOffset", 0.25D, -1.0D, 1.0D );
+		
+		BUILDER.pop( );
+		
+		BUILDER.comment(
+			"光影包相关设置。",
+			"Shaderpack options."
+		).push( "shaders" );
 		
 		SHADER_PACK_FALLBACK = BUILDER.comment(
 			"检测到 Oculus / Iris 正在使用光影包时，交还原版渲染。",

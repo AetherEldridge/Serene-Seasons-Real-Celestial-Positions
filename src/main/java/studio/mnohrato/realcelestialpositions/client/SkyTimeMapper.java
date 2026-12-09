@@ -26,6 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
 import studio.mnohrato.realcelestialpositions.config.RCPClientConfig;
+import studio.mnohrato.realcelestialpositions.mixin.client.LevelRendererMixin;
 import studio.mnohrato.realcelestialpositions.season.Angles;
 import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 
@@ -177,7 +178,7 @@ public final class SkyTimeMapper
 	
 	/// #### 观测者所在的世界坐标 Z
 	///
-	/// 与 {@link studio.mnohrato.realcelestialpositions.mixin.LevelRendererMixin} 保持一致，
+	/// 与 {@link LevelRendererMixin} 保持一致，
 	/// 优先使用相机的 Z（太阳是相对相机绘制的），其次退回到玩家和世界出生点。
 	/// `ClientLevel` 构造时也会调用一次 `updateSkyBrightness`，此时相机和玩家都还不存在。
 	@SuppressWarnings(

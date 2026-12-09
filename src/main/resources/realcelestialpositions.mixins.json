@@ -7,10 +7,10 @@
   "mixins": [
   ],
   "client": [
-    "LevelRendererMixin",
-    "light.ClientLevelMixin",
-    "light.FogRendererMixin",
-    "light.LevelMixin"
+    "client.LevelRendererMixin",
+    "client.ClientLevelMixin",
+    "client.FogRendererMixin",
+    "client.LevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

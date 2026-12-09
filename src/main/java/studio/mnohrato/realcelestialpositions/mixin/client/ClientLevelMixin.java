@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package studio.mnohrato.realcelestialpositions.mixin.light;
+package studio.mnohrato.realcelestialpositions.mixin.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
