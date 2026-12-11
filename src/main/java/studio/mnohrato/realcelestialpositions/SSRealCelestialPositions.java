@@ -40,13 +40,8 @@ public class SSRealCelestialPositions
 	{
 		ctx.registerConfig( ModConfig.Type.COMMON, RCPCommonConfig.spec( ), "%s/common.toml".formatted( MOD_ID ) );
 		
-		if( !isClient() ) return;
+		if( !FMLEnvironment.dist.isClient( ) ) return;
 		ctx.registerConfig( ModConfig.Type.CLIENT, RCPClientConfig.spec( ), "%s/client.toml".formatted( MOD_ID ) );
-	}
-	
-	public static boolean isClient()
-	{
-		return FMLEnvironment.dist.isClient( );
 	}
 	
 	@NotNull

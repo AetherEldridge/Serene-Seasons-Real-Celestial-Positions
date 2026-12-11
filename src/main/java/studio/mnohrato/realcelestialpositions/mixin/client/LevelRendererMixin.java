@@ -22,23 +22,17 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import studio.mnohrato.realcelestialpositions.celestial.AstronomySettings;
-import studio.mnohrato.realcelestialpositions.celestial.CelestialSettings;
 import studio.mnohrato.realcelestialpositions.client.ClientSkyTimeMapper;
-import studio.mnohrato.realcelestialpositions.season.Angles;
-import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
+import studio.mnohrato.realcelestialpositions.client.RealCelestialRotation;
+import studio.mnohrato.realcelestialpositions.compat.OculusCompat;
 
 /// ### 太阳和月亮的真实位置
 ///
@@ -54,7 +48,8 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 /// 也没有随季节变化的赤纬，所以既不可能有南半球倾斜的日轨，也不可能有极昼和极夜。
 ///
 /// 因此这里不重写整段 `renderSky`，只把第二次旋转（原版的时间角）替换成由
-/// {@link Angles#getSun} 计算出的完整天球朝向。第一次旋转 `YP(-90)` 会在替换时被抵消：
+/// {@link RealCelestialRotation#compute} 计算出的完整天球朝向。第一次旋转 `YP(-90)`
+/// 会在替换时被抵消：
 ///
 /// ```text
 /// 姿态 = 原姿态 · R_y(-90) · R_y(90) · R_true = 原姿态 · R_true
@@ -76,11 +71,6 @@ import studio.mnohrato.realcelestialpositions.season.SeasonAPIHelper;
 )
 public class LevelRendererMixin
 {
-	@Unique
-	private static final long TICKS_PER_DAY = 24000L;
-	@Unique
-	private static final double REAL_CELESTIAL_POSITIONS$TAU = Math.PI * 2.0D;
-	
 	@Shadow
 	private ClientLevel level;
 	
@@ -119,7 +109,7 @@ public class LevelRendererMixin
 		// 主世界式天空、配置开启、且没有让光影接管时，才替换原版旋转
 		if( !ClientSkyTimeMapper.isActive( level ) ) return;
 		
-		this.realcelestialpositions$skyRotation = realcelestialpositions$computeSkyRotation( level, camera, partialTick );
+		this.realcelestialpositions$skyRotation = RealCelestialRotation.compute( level, camera.getPosition( ).z, partialTick );
 		this.realcelestialpositions$realPositions = true;
 	}
 	
@@ -127,6 +117,22 @@ public class LevelRendererMixin
 	///
 	/// `@Slice` 把查找范围限制在「取时间角」到「绑定太阳贴图」之间，
 	/// 这样既不会碰到日出/落光晕里的三次旋转，也不会被其它模组插入的旋转干扰。
+	///
+	/// #### 与 Oculus 的交互
+	///
+	/// 启用光影包时，Oculus 会在原版的 `YP(-90)` 和这次 `XP` 旋转之间插入一次
+	/// `ZP(sunPathRotation)`（见 `MixinLevelRenderer#iris$renderSky$tiltSun`）。因此
+	/// 这里不能只乘 `YP(90)`，否则姿态会变成
+	///
+	/// ```text
+	/// R_y(-90) · R_z(sunPathRotation) · R_y(90) · R_true = R_x(-sunPathRotation) · R_true
+	/// ```
+	///
+	/// 也就是太阳被额外绕世界东西轴转了 `sunPathRotation` 度，而 Oculus 算出的
+	/// `sunPosition` 却按 `R_true` 来，于是同一个太阳在屏幕上出现两次。
+	/// 多乘一次 `ZP(-sunPathRotation)` 把它抵消掉之后，姿态就干净地只剩 `R_true`，
+	/// 与 {@link studio.mnohrato.realcelestialpositions.mixin.client.oculus.CelestialUniformsMixin}
+	/// 里的 uniform 完全一致。
 	@Redirect(
 		method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
 		at = @At(
@@ -147,12 +153,16 @@ public class LevelRendererMixin
 	)
 	private void applyRealCelestialRotation( PoseStack poseStack, Quaternionf vanillaRotation )
 	{
-		if( !this.realcelestialpositions$realPositions )
+		if( !this.realcelestialpositions$realPositions || this.realcelestialpositions$skyRotation == null )
 		{
 			// 未启用（或正在使用光影）时保持原版行为
 			poseStack.mulPose( vanillaRotation );
 			return;
 		}
+		
+		// 抵消 Oculus 插入的 ZP(sunPathRotation)；没有光影包时为 0，等于不做任何事
+		float sunPathRotation = OculusCompat.sunPathRotation( );
+		if( sunPathRotation != 0.0F ) poseStack.mulPose( Axis.ZP.rotationDegrees( -sunPathRotation ) );
 		
 		// 原版在此之前已经乘过 YP(-90)，先用 YP(90) 抵消，再乘真实朝向
 		poseStack.mulPose( Axis.YP.rotationDegrees( 90.0F ) );
@@ -230,56 +240,5 @@ public class LevelRendererMixin
 		}
 		
 		return azimuth;
-	}
-	
-	@Unique
-	private static Quaternionf realcelestialpositions$computeSkyRotation( ClientLevel level, Camera camera, float partialTick )
-	{
-		AstronomySettings settings = CelestialSettings.of( level );
-		
-		double year = SeasonAPIHelper.getTimeInYear( level ) + settings.seasonPhaseOffset( );
-		if( !Double.isFinite( year ) ) year = 0.0D;
-		
-		// 0 为早上 6:00，0.25 为正午，0.5 为 18:00
-		double day = ( ( level.getDayTime( ) % TICKS_PER_DAY ) + partialTick ) / ( double )TICKS_PER_DAY;
-		double latitude = settings.latitude( camera.getPosition( ).z );
-		double axialTilt = settings.axialTilt( );
-		if( !Double.isFinite( latitude ) ) latitude = 0.0D;
-		if( !Double.isFinite( axialTilt ) ) axialTilt = 0.0D;
-		
-		// 与 Angles.getSun 内部一致：时角 H = 2π·day - π/2，正午时为 0
-		double hourAngle = REAL_CELESTIAL_POSITIONS$TAU * day - Math.PI * 0.5D;
-		
-		// 正午（时角为 0）时的太阳方向，只取决于赤纬和观测者纬度
-		Vec3 noonDirection = Angles.toDirection( Angles.getSun( year, 0.25D, latitude, axialTilt ) );
-		Quaternionf noonRotation = realcelestialpositions$rotationFromUpTo( noonDirection );
-		
-		// 再绕天极旋转时角，就得到任意时刻的天球朝向。
-		// 天极位于正北方向、高度角等于纬度处：(0, sin φ, -cos φ)；
-		// 由于 R(天极, -H) · (正午太阳方向) 恒等于 Angles.getSun(year, day, ...)，
-		// 太阳仍会落在 getSun 给出的方向上，而星空则会绕天极旋转。
-		float latitudeRadians = ( float )Math.toRadians( latitude );
-		Vector3f pole = new Vector3f( 0.0F, Mth.sin( latitudeRadians ), -Mth.cos( latitudeRadians ) );
-		
-		return new Quaternionf( ).rotationAxis( ( float )-hourAngle, pole ).mul( noonRotation );
-	}
-	
-	/// #### 把局部 +Y 轴转到指定方向的最短旋转
-	///
-	/// 不引入额外的滚转角，画太阳/月亮这样的圆盘时最自然。
-	@Unique
-	private static Quaternionf realcelestialpositions$rotationFromUpTo( @NotNull Vec3 direction )
-	{
-		float y = ( float )Mth.clamp( direction.y, -1.0D, 1.0D );
-		
-		// 正上方 / 正下方是退化情况
-		if( y >= 1.0F - 1.0E-5F ) return new Quaternionf( );
-		if( y <= -1.0F + 1.0E-5F ) return new Quaternionf( ).rotationX( ( float )Math.PI );
-		
-		// 旋转轴 = (0, 1, 0) × direction = (direction.z, 0, -direction.x)
-		Vector3f axis = new Vector3f( ( float )direction.z, 0.0F, ( float )-direction.x );
-		axis.normalize( );
-		
-		return new Quaternionf( ).rotationAxis( ( float )Math.acos( y ), axis );
 	}
 }

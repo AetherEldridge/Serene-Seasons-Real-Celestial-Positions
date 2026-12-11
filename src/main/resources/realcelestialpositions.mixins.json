@@ -4,13 +4,13 @@
   "package": "studio.mnohrato.realcelestialpositions.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "realcelestialpositions.refmap.json",
-  "mixins": [
-    "LevelMixin"
-  ],
+  "mixins": [ "LevelMixin" ],
   "client": [
-    "client.LevelRendererMixin",
     "client.ClientLevelMixin",
-    "client.FogRendererMixin"
+    "client.FogRendererMixin",
+    "client.LevelRendererMixin",
+    "client.oculus.CelestialUniformsMixin",
+    "client.oculus.ShadowMatricesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

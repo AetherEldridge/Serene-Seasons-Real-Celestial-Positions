@@ -41,12 +41,16 @@ public class RCPClientConfig
 		
 		SHADER_PACK_FALLBACK = BUILDER.comment(
 			"检测到 Oculus / Iris 正在使用光影包时，交还原版渲染。",
-			"光影包有自己的一套太阳位置与光照计算，强行修改姿态会让阴影、",
-			"光照与可见太阳不一致；因此默认在这种情况下不生效。",
+			"光影包有自己的一套太阳位置与光照计算，接管天空姿态时必须同时改写",
+			"Oculus 的天体 uniform 和阴影相机，否则可见太阳会与阴影、光照不一致。",
+			"关闭这个选项后本模组会一并接管那两处（见 CelestialUniformsMixin、",
+			"ShadowMatricesMixin）；但只用 sunAngle 反推太阳方向的光影包仍然只能",
+			"沿着光影包自己的大圆运动。",
 			"这个选项只影响客户端的天空渲染，不会关闭服务端的亮度与生物生成机制。",
 			"Fall back to vanilla rendering while an Oculus / Iris shader pack is active.",
-			"Shader packs compute the sun position and lighting on their own, so overriding",
-			"only the sky pose would make shadows and lighting disagree with the visible sun.",
+			"Shader packs compute the sun position and lighting on their own, so taking over",
+			"the sky pose requires also rewriting Oculus' celestial uniforms and shadow camera,",
+			"or shadows and lighting will disagree with the visible sun.",
 			"This only affects client-side sky rendering; server-side brightness and spawning stay active."
 		).define( "shaderPackFallback", true );
 		
