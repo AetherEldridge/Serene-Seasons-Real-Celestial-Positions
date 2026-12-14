@@ -2,7 +2,8 @@ modLoader = "javafml"
 loaderVersion = "${loader_version_range}" 
 license = "${mod_license}"
 
-[[mods]] 
+[[mods]]
+logoFile = "modicon.png"
 modId = "${mod_id}" 
 version = "${mod_version}" 
 displayName = "${mod_name}" 
