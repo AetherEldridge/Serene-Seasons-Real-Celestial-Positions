@@ -121,8 +121,6 @@ public class RCPCommonConfig
 		SPEC = BUILDER.build( );
 	}
 	
-	private RCPCommonConfig( ) { }
-	
 	@NotNull
 	public static ForgeConfigSpec spec( )
 	{
@@ -165,10 +163,9 @@ public class RCPCommonConfig
 	
 	/// 配置加载或重载后丢弃每个世界的旧快照，下一次访问会重新读取。
 	@SubscribeEvent
-	static void onLoad( @NotNull ModConfigEvent event )
+	public static void onLoad( @NotNull ModConfigEvent event )
 	{
 		if( event.getConfig( ).getSpec( ) != SPEC ) return;
-		
 		CelestialSettings.clear( );
 	}
 }

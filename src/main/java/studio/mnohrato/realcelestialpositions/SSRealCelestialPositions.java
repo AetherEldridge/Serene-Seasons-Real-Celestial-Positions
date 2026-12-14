@@ -43,10 +43,4 @@ public class SSRealCelestialPositions
 		if( !FMLEnvironment.dist.isClient( ) ) return;
 		ctx.registerConfig( ModConfig.Type.CLIENT, RCPClientConfig.spec( ), "%s/client.toml".formatted( MOD_ID ) );
 	}
-	
-	@NotNull
-	public static ResourceLocation location( String name )
-	{
-		return ResourceLocation.fromNamespaceAndPath( MOD_ID, name );
-	}
 }
