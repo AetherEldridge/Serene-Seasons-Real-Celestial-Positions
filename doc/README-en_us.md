@@ -31,7 +31,7 @@ For example:
 - At high enough latitudes, you can also see the phenomena of the midnight sun and polar night, which can make survival
   easier or more challenging.
 
-## Tutorial (Being written, upload soon!)
+## [Tutorial](tutorial-en_us.md)
 
 ## Compatibility
 
