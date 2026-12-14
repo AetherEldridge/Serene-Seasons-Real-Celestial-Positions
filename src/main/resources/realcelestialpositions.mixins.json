@@ -10,6 +10,7 @@
     "client.FogRendererMixin",
     "client.LevelRendererMixin",
     "client.oculus.CelestialUniformsMixin",
+    "client.oculus.CommonUniformsMixin",
     "client.oculus.ShadowMatricesMixin"
   ],
   "injectors": {

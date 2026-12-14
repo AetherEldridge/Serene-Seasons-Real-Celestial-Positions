@@ -132,6 +132,19 @@ public final class RealCelestialRotation
 		return Angles.toDirection( Angles.getSun( year, day, latitude, axialTilt ) );
 	}
 	
+	/// #### 观测者当前纬度
+	///
+	/// 与 {@link #compute} 使用同一份 {@link AstronomySettings}，供需要单独发布
+	/// 天极方向的光影 uniform 使用。
+	///
+	/// @param level     当前世界
+	/// @param observerZ 观测者所在的世界坐标 Z
+	/// @return 纬度（度），北半球为正
+	public static double latitude( @NotNull ClientLevel level, double observerZ )
+	{
+		return CelestialSettings.of( level ).latitude( observerZ );
+	}
+	
 	/// #### 把局部 `+Y` 轴转到指定方向的最短旋转
 	///
 	/// 不引入额外的滚转角，画太阳/月亮这样的圆盘时最自然。

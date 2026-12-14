@@ -46,6 +46,8 @@ public class RCPClientConfig
 			"关闭这个选项后本模组会一并接管那两处（见 CelestialUniformsMixin、",
 			"ShadowMatricesMixin）；但只用 sunAngle 反推太阳方向的光影包仍然只能",
 			"沿着光影包自己的大圆运动。",
+			"需要真实方向的光影包可以读取本模组提供的 rcp* uniform（rcpSunDir、",
+			"rcpSkyRotation 等），详见 docs/shader-compat.md。",
 			"这个选项只影响客户端的天空渲染，不会关闭服务端的亮度与生物生成机制。",
 			"Fall back to vanilla rendering while an Oculus / Iris shader pack is active.",
 			"Shader packs compute the sun position and lighting on their own, so taking over",
