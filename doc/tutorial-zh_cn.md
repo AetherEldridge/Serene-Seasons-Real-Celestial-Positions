@@ -230,7 +230,7 @@ world = R_y(-90°) · R_z(sunPathRotation) · R_x(skyAngle · 360°) · (0, 1, 0
 uniform float rcpEnabled;
 uniform vec3 rcpSunDir;
 uniform vec3 rcpMoonDir;
-vec3 sunDir = rcpEnabled > 0.5 ? rcpSunDir : normalize(mat3(gbufferModelViewInverse) * sunPosition);
+vec3 sunDir = rcpEnabled > 0.5 ? rcpSunDir : normalize( mat3( gbufferModelViewInverse ) * sunPosition );
 ```
 
 `sunPosition` 是 eye space，`rcpSunDir` 是 world space。后者与相机朝向无关，适合
@@ -240,8 +240,8 @@ vec3 sunDir = rcpEnabled > 0.5 ? rcpSunDir : normalize(mat3(gbufferModelViewInve
 
 ```glsl
 uniform mat4 rcpSkyRotation;
-vec3 celestialDir = mat3(rcpSkyRotation) * normalize(dir);
-vec2 starUv = cubic_uv(celestialDir);
+vec3 celestialDir = mat3( rcpSkyRotation ) * normalize( dir ) ;
+vec2 starUv = cubic_uv( celestialDir );
 ```
 
 `rcpSkyRotation` 是“世界 → 本地”。本地空间中的星星不随时间漂移；太阳方向与这个
@@ -254,11 +254,10 @@ uniform float rcpSunAltitude;
 uniform float rcpSunAzimuth;
 float altitude = rcpSunAltitude; // 弧度
 float azimuth = rcpSunAzimuth; // 弧度，0 = 正北，π/2 = 正东
-vec3 dir = vec3(sin(azimuth) * cos(altitude), sin(altitude), -cos(azimuth) * cos(altitude));
+vec3 dir = vec3( sin( azimuth ) * cos( altitude ), sin( altitude ), -cos( azimuth ) * cos( altitude ) );
 ```
 
-`rcpSunAltitude` 与 `rcpSunDir.y` 的 `asin` 等价；提供标量只是方便只想要“高度”的效果。不应当使用 `worldTime`
-推算白天/黑夜，否则极昼/极夜可能出错。
+`rcpSunAltitude` 与 `rcpSunDir.y` 的 `asin` 等价；提供标量只是方便只想要“高度”的效果。不应当使用 `worldTime` 推算白天/黑夜，否则极昼/极夜可能出错。
 
 > 更多内容暂未完成
 

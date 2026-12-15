@@ -23,7 +23,6 @@
 此模组添加了更加真实的天体运行规律，可以基于玩家设定的观察纬度位置和地轴倾角，根据当前季节和时间，尽量真实地模拟天体在天球上的轨迹。
 
 例如：
-
 - 冬季的太阳会比夏季更低，而且更加偏南（北半球）或偏北（南半球），夜晚的时长也比白天的时长更长。
 - 在设定纬度足够高时，你也可以看到极昼和极夜现象，这也会给生存带来便利或挑战。
 
@@ -42,11 +41,9 @@
 1. 使用 Git 克隆此仓库或下载源代码解压
 2. 使用 IntelliJ IDEA（或其他 Java 编辑器）打开
 3. 导入完成后，运行
-
 ```bash
 gradlew build
 ```
-
 4. 项目生成的 `build` 目录下，可以找到生成的 Jar。
 
 ## 贡献
@@ -57,9 +54,8 @@ gradlew build
 ## 版权
 
 - 本项目轻微修改，并内置了光影包 [E-LITE Shaders](https://github.com/EntokitoDezonze/E-LITE-shaders)
-  其上游项目为 [MakeUp - UltraFast](https://github.com/javiergcim/MakeUpUltraFast)。
-  光影包的著作权归原作者或/及其团队所有。
-    - 更改内容不在此项目的 Git 历史中，具体更改详见 [e-lite_shaders.diff](e-lite_shaders.diff)。
+其上游项目为 [MakeUp - UltraFast](https://github.com/javiergcim/MakeUpUltraFast)。
+光影包的著作权归原作者或/及其团队所有。
 - 本项目使用与光影包相同的 GNU 宽松通用公共许可证第三版及更高版本开源，详情请阅读 [LICENSE](LICENSE) 文件。
 - 对于模组和整合包作者，除许可证规定的行为外，您可以按规定，自由地将此模组放入您的整合包中，亦可以用于辅助整合包或模组的设计。
 
