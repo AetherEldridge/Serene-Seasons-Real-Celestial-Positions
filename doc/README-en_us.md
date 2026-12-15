@@ -65,6 +65,7 @@ project always welcomes friendly interaction!
   pack [E-LITE Shaders](https://github.com/EntokitoDezonze/E-LITE-shaders). Its upstream project
   is [MakeUp - UltraFast](https://github.com/javiergcim/MakeUpUltraFast). The copyright of the shader pack belongs to
   the original author and/or their team.
+    - The changes aren't in this project's Git history; see [e-lite_shaders.diff](e-lite_shaders.diff) for the details.
 - This project is open-source under the same GNU Lesser General Public License version 3 or later as the shader pack.
   For details, please read the [LICENSE](LICENSE) file.
 - For mod and modpack creators, apart from actions allowed by the license, you are free to include this mod in your
@@ -79,4 +80,5 @@ perhaps a little simplistic.
 If you find some of the text descriptions in this module confusing, I hope you can understand. Also, I'd really
 appreciate it if you have any thoughts on the language used in this project.
 
-<span style="color: rgba(255,255,255,0.1)">~~After a year of basic math classes, it feels like I haven't learned anything ಥдಥ~~</span>
+<span style="color: rgba(255,255,255,0.1)">~~After a year of basic math classes, it feels like I haven't learned
+anything ಥдಥ~~</span>
