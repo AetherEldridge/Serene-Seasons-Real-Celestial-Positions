@@ -65,7 +65,7 @@ project always welcomes friendly interaction!
   the original author and/or their team.
     - The changes aren't in this project's Git history; see [e-lite_shaders.diff](e-lite_shaders.diff) for the details.
 - This project is open-source under the same GNU Lesser General Public License version 3 or later as the shader pack.
-  For details, please read the [LICENSE](LICENSE) file.
+  For details, please read the [LICENSE](../LICENSE) file.
 - For mod and modpack creators, apart from actions allowed by the license, you are free to include this mod in your
   modpack, and you can also use it to support the design of modpacks or mods.
 

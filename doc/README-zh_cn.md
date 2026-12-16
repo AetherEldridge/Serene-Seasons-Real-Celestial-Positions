@@ -58,7 +58,7 @@ gradlew build
   其上游项目为 [MakeUp - UltraFast](https://github.com/javiergcim/MakeUpUltraFast)。
   光影包的著作权归原作者或/及其团队所有。
     - 更改内容不在此项目的 Git 历史中，具体更改详见 [e-lite_shaders.diff](e-lite_shaders.diff)。
-- 本项目使用与光影包相同的 GNU 宽松通用公共许可证第三版及更高版本开源，详情请阅读 [LICENSE](LICENSE) 文件。
+- 本项目使用与光影包相同的 GNU 宽松通用公共许可证第三版及更高版本开源，详情请阅读 [LICENSE](../LICENSE) 文件。
 - 对于模组和整合包作者，除许可证规定的行为外，您可以按规定，自由地将此模组放入您的整合包中，亦可以用于辅助整合包或模组的设计。
 
 ## AI 提示
