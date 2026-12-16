@@ -12,8 +12,6 @@
 ![Serene Seasons](https://img.shields.io/badge/Serene%20Seasons-9+-lime)
 ![Oculus](https://img.shields.io/badge/Oculus-1.7+-magenta)
 
-[Click to read in English.](tutorial-en_us.md)
-
 </div>
 
 ---

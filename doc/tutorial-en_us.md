@@ -12,8 +12,6 @@
 ![Serene Seasons](https://img.shields.io/badge/Serene%20Seasons-9+-lime)
 ![Oculus](https://img.shields.io/badge/Oculus-1.7+-magenta)
 
-[单击此处以中文阅读](tutorial-zh_cn.md)
-
 </div>
 
 ---
@@ -162,7 +160,7 @@ logic.
 </details>
 
 <details>
-<summary>Automatically installs built-in light and shadow packs</summary>
+<summary>Automatically installs built-in shadow packs</summary>
 
 This module includes built-in lighting and shadow effects adapted to the mod, E-LITE Shaders.
 

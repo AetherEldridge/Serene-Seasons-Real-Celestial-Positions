@@ -14,4 +14,6 @@
 
 [Click to read in English.](doc/README-en_us.md)
 
+[Нажмите, чтобы прочитать на русском.](doc/README-ru_ru.md)
+
 </div>

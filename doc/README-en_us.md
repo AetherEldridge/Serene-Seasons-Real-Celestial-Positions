@@ -12,8 +12,6 @@
 ![Serene Seasons](https://img.shields.io/badge/Serene%20Seasons-9+-lime)
 ![Oculus](https://img.shields.io/badge/Oculus-1.7+-magenta)
 
-[单击此处以中文阅读](README-zh_cn.md)
-
 </div>
 
 ---
@@ -77,7 +75,7 @@ A lot of the math reasoning and text explanations about trigonometric functions 
 Considering the counterintuitive nature of periodic properties, some of the code comments might be a bit cumbersome, or
 perhaps a little simplistic.
 
-If you find some of the text descriptions in this module confusing, I hope you can understand. Also, I'd really
+If you find some of the text descriptions in this mod confusing, I hope you can understand. Also, I'd really
 appreciate it if you have any thoughts on the language used in this project.
 
 <span style="color: rgba(255,255,255,0.1)">~~After a year of basic math classes, it feels like I haven't learned
